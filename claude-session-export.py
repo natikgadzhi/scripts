@@ -30,14 +30,23 @@ from typing import Any
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
-# Override with CLAUDE_SESSIONS_VAULT_DIR if the vault lives elsewhere on a
-# given machine.
-VAULT_DIR = Path(
-    os.environ.get(
-        "CLAUDE_SESSIONS_VAULT_DIR",
-        str(Path.home() / "Documents" / "Obsidian" / "Personal" / "Claude Sessions"),
-    )
+# The vault is at ~/Obsidian on some machines and ~/Documents/Obsidian on
+# others; use whichever is a real vault (has .obsidian/). Override with
+# CLAUDE_SESSIONS_VAULT_DIR if it lives somewhere else on a given machine.
+VAULT_CANDIDATES = (
+    Path.home() / "Obsidian" / "Personal",
+    Path.home() / "Documents" / "Obsidian" / "Personal",
 )
+
+
+def find_vault_dir() -> Path:
+    if override := os.environ.get("CLAUDE_SESSIONS_VAULT_DIR"):
+        return Path(override)
+    vault = next((v for v in VAULT_CANDIDATES if (v / ".obsidian").is_dir()), VAULT_CANDIDATES[0])
+    return vault / "Claude Sessions"
+
+
+VAULT_DIR = find_vault_dir()
 MAX_TRANSCRIPT_CHARS = 100_000
 MIN_MESSAGES = 2
 # Path substrings that mean "this is a work (Lambda) project" — see
