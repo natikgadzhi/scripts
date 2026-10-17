@@ -42,8 +42,9 @@ VAULT_CANDIDATES = (
 def find_vault_dir() -> Path:
     if override := os.environ.get("CLAUDE_SESSIONS_VAULT_DIR"):
         return Path(override)
-    vault = next((v for v in VAULT_CANDIDATES if (v / ".obsidian").is_dir()), VAULT_CANDIDATES[0])
-    return vault / "Claude Sessions"
+    vault = next((v for v in VAULT_CANDIDATES if (v / ".obsidian").is_dir()), None)
+    # No vault on this host (the devbox): keep exports locally until they are synced.
+    return vault / "Claude Sessions" if vault else Path.home() / ".local" / "share" / "claude-sessions"
 
 
 VAULT_DIR = find_vault_dir()
