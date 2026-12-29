@@ -8,7 +8,7 @@ claude-session-export: Extract Claude Code session metadata into markdown.
 Runs as a SessionEnd hook. Parses the session transcript JSONL, extracts
 structured metadata, writes a note (frontmatter + summary + user prompts)
 plus a full untruncated transcript companion file directly into the
-"Claude Sessions" Obsidian vault, which is separate from the Personal vault.
+`claude-sessions` Obsidian vault, which is separate from the Personal vault.
 Each note goes under a subdir named for the account the session belongs to
 (work/personal) so sessions from either account never mix. The account is
 inferred from the project path (see infer_account) — no manual toggle to
@@ -38,7 +38,7 @@ OBSIDIAN_ROOTS = (
     Path.home() / "Obsidian",
     Path.home() / "Documents" / "Obsidian",
 )
-SESSIONS_VAULT = "Claude Sessions"
+SESSIONS_VAULT = "claude-sessions"
 PERSONAL_VAULT = "Personal"
 
 
