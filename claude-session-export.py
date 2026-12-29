@@ -8,7 +8,8 @@ claude-session-export: Extract Claude Code session metadata into markdown.
 Runs as a SessionEnd hook. Parses the session transcript JSONL, extracts
 structured metadata, writes a note (frontmatter + summary + user prompts)
 plus a full untruncated transcript companion file directly into the
-Obsidian vault, under a subdir named for the account the session belongs to
+"Claude Sessions" Obsidian vault, which is separate from the Personal vault.
+Each note goes under a subdir named for the account the session belongs to
 (work/personal) so sessions from either account never mix. The account is
 inferred from the project path (see infer_account) — no manual toggle to
 remember. CLAUDE_ACCOUNT env var overrides it for the rare project that
@@ -30,21 +31,34 @@ from typing import Any
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
-# The vault is at ~/Obsidian on some machines and ~/Documents/Obsidian on
-# others; use whichever is a real vault (has .obsidian/). Override with
-# CLAUDE_SESSIONS_VAULT_DIR if it lives somewhere else on a given machine.
-VAULT_CANDIDATES = (
-    Path.home() / "Obsidian" / "Personal",
-    Path.home() / "Documents" / "Obsidian" / "Personal",
+# Obsidian vaults are in ~/Obsidian on some machines and ~/Documents/Obsidian
+# on others. Override with CLAUDE_SESSIONS_VAULT_DIR if the sessions vault
+# lives somewhere else on a given machine.
+OBSIDIAN_ROOTS = (
+    Path.home() / "Obsidian",
+    Path.home() / "Documents" / "Obsidian",
 )
+SESSIONS_VAULT = "Claude Sessions"
+PERSONAL_VAULT = "Personal"
+
+
+def is_vault(path: Path) -> bool:
+    return (path / ".obsidian").is_dir()
 
 
 def find_vault_dir() -> Path:
     if override := os.environ.get("CLAUDE_SESSIONS_VAULT_DIR"):
         return Path(override)
-    vault = next((v for v in VAULT_CANDIDATES if (v / ".obsidian").is_dir()), None)
-    # No vault on this host (the devbox): keep exports locally until they are synced.
-    return vault / "Claude Sessions" if vault else Path.home() / ".local" / "share" / "claude-sessions"
+    for root in OBSIDIAN_ROOTS:
+        if is_vault(root / SESSIONS_VAULT):
+            return root / SESSIONS_VAULT
+    # No sessions vault yet: use the root that holds the Personal vault.
+    # write_note creates the folder there, and Obsidian can open it as a vault.
+    for root in OBSIDIAN_ROOTS:
+        if is_vault(root / PERSONAL_VAULT):
+            return root / SESSIONS_VAULT
+    # No Obsidian on this host (the devbox): keep exports locally until they are synced.
+    return Path.home() / ".local" / "share" / "claude-sessions"
 
 
 VAULT_DIR = find_vault_dir()
